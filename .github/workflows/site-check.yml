@@ -1,0 +1,25 @@
+name: Weekly site check
+
+# Runs on a schedule (and from the Actions tab) — never on pushes or pull requests.
+# Fails, and GitHub emails the repo owner, if any page links to a missing file,
+# image or #section, or if a harness card price no longer matches its calculator.
+on:
+  schedule:
+    - cron: '17 14 * * 1'   # Mondays 14:17 UTC (8:17 AM Central)
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Broken links & images
+        run: node scripts/check-links.js
+
+      - name: Harness card prices match the calculators
+        run: node scripts/sync-prices.js --check
