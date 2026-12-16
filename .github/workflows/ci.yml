@@ -20,6 +20,9 @@ jobs:
       - name: Run tests
         run: npm test
 
+      - name: Check for broken links/images and out-of-sync harness prices
+        run: npm run check
+
       - name: Syntax-check every JS file
         run: |
           set -e
