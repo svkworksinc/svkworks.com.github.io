@@ -2,12 +2,12 @@
 // Only purchasable products (price > 0) are listed here.
 // Quote-only products (price: 0) must use the email quote flow.
 const PRODUCT_PRICES = {
-  'mk4-2jzgte-standalone': 1200,
-  'mk4-2jzge-standalone': 1050,
-  'mk4-1jzgte-standalone': 1100,
-  'mk3-2jzgte-standalone': 1350,
-  'mk3-1jzgte-standalone': 1100,
-  'mk3-7mgte-standalone': 950,
+  'mk4-2jzgte-standalone': 1450,
+  'mk4-2jzge-standalone': 1450,
+  'mk4-1jzgte-standalone': 1450,
+  'mk3-2jzgte-standalone': 1550,
+  'mk3-1jzgte-standalone': 1550,
+  'mk3-7mgte-standalone': 1550,
   '2jz-vvti-connector': 9.99,
   'mk4-2jz-ac-connector': 9.99,
   'mk4-2jz-oil-pressure-connector': 9.99,

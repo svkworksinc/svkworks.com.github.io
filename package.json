@@ -7,6 +7,10 @@
   },
   "scripts": {
     "cachebust": "node scripts/cachebust.js",
+    "sync-prices": "node scripts/sync-prices.js",
+    "check-links": "node scripts/check-links.js",
+    "check": "node scripts/check-links.js && node scripts/sync-prices.js --check",
+    "optimize-option-images": "node scripts/optimize-option-images.js",
     "image-dims": "node scripts/image-dims.js",
     "optimize-images": "node scripts/optimize-images.js && node scripts/image-dims.js",
     "test": "node --test"

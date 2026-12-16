@@ -66,6 +66,7 @@ const SVK_FOOTER_HTML = `
           <li><a href="/privacy-policy.html">Privacy Policy</a></li>
           <li><a href="/terms.html#returns">Return Policy</a></li>
           <li><a href="/terms.html#shipping">Shipping Info</a></li>
+          <li><a href="/international-shipping.html">International Shipping</a></li>
         </ul>
       </div>
     </div>
