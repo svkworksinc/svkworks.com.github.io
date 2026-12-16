@@ -867,6 +867,7 @@ United States</div>
     }
     document.getElementById('invoice-app').style.display = 'block';
     loadProductCatalog();
+    syncLocalProductInvoices();
   }
   document.addEventListener('DOMContentLoaded', initInvoiceAuth);
 
@@ -990,7 +991,72 @@ United States</div>
     recalc();
   }
 
-  function saveInvoice() {
+  // ─── Database storage ────────────────────────────────────
+  // Order invoices are saved to the Supabase `invoices` table (kind 'product',
+  // admin-only — see netlify/supabase-invoices-migration.sql) and a copy is kept
+  // in this browser, which is used if the database can't be reached.
+  const LOCAL_PREFIX = 'svk_product_invoice_';
+  const dbClient = () => (typeof SVKAuth !== 'undefined' ? SVKAuth.client : null);
+  function dbProblem(err) {
+    const msg = (err && (err.message || err.details)) || String(err || '');
+    if (/relation .*invoices.* does not exist|Could not find the table|PGRST205|42P01/i.test(msg + (err && err.code))) return 'the invoices table hasn’t been set up in the database yet';
+    if (/JWT|permission|row-level security|401|403/i.test(msg)) return 'your login doesn’t have database access (sign in again)';
+    return msg || 'the database couldn’t be reached';
+  }
+  async function dbSaveProductInvoice(data) {
+    const client = dbClient();
+    if (!client) throw new Error('Not signed in');
+    const { error } = await client.from('invoices').upsert({
+      number: data.number,
+      kind: 'product',
+      data,
+      customer: data.customer || null,
+      vehicle: null,
+      status: data.status || 'pending',
+      total: Number(data.total) || 0,
+      invoice_date: data.date || null,
+      updated_at: data.savedAt || (data.date ? data.date + 'T00:00:00Z' : new Date().toISOString()), // older saves: use the invoice date
+    }, { onConflict: 'number' });
+    if (error) throw error;
+  }
+  async function dbGetProductInvoice(number) {
+    const client = dbClient();
+    if (!client) return null;
+    let q = client.from('invoices').select('data').eq('kind', 'product');
+    q = number ? q.eq('number', number) : q.order('updated_at', { ascending: false }).limit(1);
+    const { data, error } = await q.maybeSingle();
+    if (error) throw error;
+    return data ? data.data : null;
+  }
+
+  // Upload invoices that so far only exist in this browser (saved before the
+  // database existed, or while it was unreachable).
+  async function syncLocalProductInvoices() {
+    const client = dbClient();
+    if (!client) return;
+    let inDb;
+    try {
+      const { data, error } = await client.from('invoices').select('number, updated_at').eq('kind', 'product');
+      if (error) throw error;
+      inDb = new Map((data || []).map(r => [r.number, r.updated_at]));
+    } catch (err) {
+      showToast('Order invoices are saved on this device only — ' + dbProblem(err), true);
+      return;
+    }
+    let uploaded = 0;
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k.startsWith(LOCAL_PREFIX)) continue;
+      let d; try { d = JSON.parse(localStorage.getItem(k)); } catch (_) { continue; }
+      if (!d || !d.number) continue;
+      if (!d.pendingSync && inDb.has(d.number) && !(d.savedAt && new Date(d.savedAt) > new Date(inDb.get(d.number)))) continue;
+      delete d.pendingSync;
+      try { await dbSaveProductInvoice(d); localStorage.setItem(k, JSON.stringify(d)); uploaded++; } catch (err) { console.error('Upload failed', d.number, err); }
+    }
+    if (uploaded) showToast(`Uploaded ${uploaded} order invoice${uploaded === 1 ? '' : 's'} from this browser to the database`);
+  }
+
+  async function saveInvoice() {
     const rows = [];
     document.querySelectorAll('#line-items tr').forEach(tr => rows.push({
       sku:  tr.querySelector('.sku-input')?.value      || '',
@@ -1010,23 +1076,40 @@ United States</div>
       status:   document.getElementById('status-select').value,
       rows,
       editables: [],
+      customer: (document.querySelector('.party-block .party-name')?.textContent || '').trim(),
+      total:    parseFloat((document.getElementById('grand-total')?.textContent || '').replace(/[^0-9.-]/g, '')) || 0,
+      savedAt:  new Date().toISOString(),
     };
     document.querySelectorAll('[contenteditable]').forEach((el, i) => {
       data.editables.push({ i, html: el.innerHTML });
     });
-    const key = 'svk_product_invoice_' + data.number;
-    localStorage.setItem(key, JSON.stringify(data));
+    if (!data.number.trim()) { showToast('Add an order number first', true); return; }
+    const key = LOCAL_PREFIX + data.number;
+    localStorage.setItem(key, JSON.stringify({ ...data, pendingSync: true }));
     localStorage.setItem('svk_last_product_invoice', key);
-    showToast('Saved ' + data.number);
+    try {
+      await dbSaveProductInvoice(data);
+      localStorage.setItem(key, JSON.stringify(data));
+      showToast('Saved ' + data.number);
+    } catch (err) {
+      showToast(`Saved ${data.number} on this device only — ${dbProblem(err)}. It will upload next time.`, true);
+    }
   }
 
-  function loadInvoice() {
-    const key = prompt('Order number to load (e.g. SVK-ORD-7K4QXM), blank = last saved:');
-    const sk  = key ? ('svk_product_invoice_' + key.trim().toUpperCase()) : localStorage.getItem('svk_last_product_invoice');
-    if (!sk) { showToast('No saved order found.', true); return; }
-    const raw = localStorage.getItem(sk);
-    if (!raw) { showToast('Not found: ' + sk, true); return; }
-    const data = JSON.parse(raw);
+  async function loadInvoice() {
+    const entered = prompt('Order number to load (e.g. SVK-ORD-7K4QXM), blank = last saved:');
+    if (entered === null) return;
+    const number = entered.trim().toUpperCase();
+    let data = null;
+    const localKey = number ? LOCAL_PREFIX + number : localStorage.getItem('svk_last_product_invoice');
+    const local = (() => { try { return localKey ? JSON.parse(localStorage.getItem(localKey)) : null; } catch (_) { return null; } })();
+    if (local && local.pendingSync) data = local;
+    if (!data) {
+      try { data = await dbGetProductInvoice(number || null); }
+      catch (err) { showToast('Database unavailable — ' + dbProblem(err) + '. Trying this device.', true); }
+    }
+    if (!data) data = local;
+    if (!data) { showToast(number ? 'Not found: ' + number : 'No saved order found.', true); return; }
     document.getElementById('inv-number').value   = data.number  || '';
     document.getElementById('inv-date').value     = data.date    || '';
     document.getElementById('inv-source').value   = data.source  || 'Website';

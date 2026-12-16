@@ -427,6 +427,8 @@
     .inv-stamp.overdue { display: block; color: var(--red); }
 
     .toolbar-note { font-size: 10px; color: var(--text-3); margin-right: auto; white-space: nowrap; }
+    .toolbar-note.storage-note { margin-right: 10px; }
+    .toolbar-note.storage-note.warn { color: var(--red); white-space: normal; font-weight: 600; }
 
     /* ─── Saved invoices modal ───────────────────────────── */
     .modal-overlay {
@@ -600,6 +602,7 @@
 <!-- ─── Toolbar ─────────────────────────────────────────── -->
 <div class="toolbar no-print">
   <span class="toolbar-brand">Harness Invoice</span>
+  <span class="toolbar-note storage-note" id="storage-note"></span>
   <span class="toolbar-note" id="draft-note"></span>
   <a href="product-invoice.html" class="btn btn-ghost" style="text-decoration:none;">Product Invoice</a>
 
@@ -864,6 +867,7 @@ Instagram: @svkworks</div>
       return;
     }
     document.getElementById('invoice-app').style.display = 'block';
+    initInvoiceStorage();
   }
   document.addEventListener('DOMContentLoaded', initInvoiceAuth);
 
@@ -1225,7 +1229,7 @@ Instagram: @svkworks</div>
   function nextInvoiceNumber() {
     let n;
     do { n = 'SVK-' + randomSerial(6); }
-    while (localStorage.getItem(STORE_PREFIX + n));
+    while (localStorage.getItem(STORE_PREFIX + n) || InvoiceDB.rows.some(r => r.number === n));
     return n;
   }
 
@@ -1325,23 +1329,148 @@ Instagram: @svkworks</div>
     showToast('New invoice started');
   }
 
-  function saveInvoice() {
-    const data = serializeInvoice();
-    if (!data.number.trim()) { showToast('Add an invoice number first', true); return; }
-    localStorage.setItem(STORE_PREFIX + data.number, JSON.stringify(data));
-    localStorage.setItem('svk_last_invoice', STORE_PREFIX + data.number);
-    saveDraftNow();
-    showToast('Saved ' + data.number);
-  }
+  // ─── Database storage ────────────────────────────────────
+  // Saved invoices live in the Supabase `invoices` table (admin-only, see
+  // netlify/supabase-invoices-migration.sql) so they're backed up and the same
+  // on every device. A copy is also kept in this browser's localStorage, which
+  // is what the tool falls back to if the database can't be reached.
+  const InvoiceDB = {
+    ok: false,            // true once the table has answered
+    reason: '',           // why it isn't available, for the user
+    rows: [],             // list cache: number, customer, vehicle, status, total, updated_at
+    get client() { return typeof SVKAuth !== 'undefined' ? SVKAuth.client : null; },
 
-  function savedInvoices() {
+    explain(err) {
+      const msg = (err && (err.message || err.details)) || String(err || '');
+      if (/relation .*invoices.* does not exist|Could not find the table|PGRST205|42P01/i.test(msg + (err && err.code))) {
+        return 'the invoices table hasn’t been set up in the database yet';
+      }
+      if (/JWT|permission|row-level security|401|403/i.test(msg)) return 'your login doesn’t have database access (sign in again)';
+      return msg || 'the database couldn’t be reached';
+    },
+
+    async list() {
+      if (!this.client) throw new Error('Not signed in');
+      const { data, error } = await this.client.from('invoices')
+        .select('number, customer, vehicle, status, total, updated_at')
+        .eq('kind', 'harness')
+        .order('updated_at', { ascending: false });
+      if (error) throw error;
+      this.rows = data || [];
+      this.ok = true;
+      return this.rows;
+    },
+
+    async get(number) {
+      const { data, error } = await this.client.from('invoices').select('data').eq('number', number).maybeSingle();
+      if (error) throw error;
+      return data ? data.data : null;
+    },
+
+    async save(inv) {
+      const row = {
+        number: inv.number,
+        kind: 'harness',
+        data: inv,
+        customer: inv.customer || null,
+        vehicle: inv.vehicle || null,
+        status: ['draft', 'sent', 'paid', 'overdue'].includes(inv.status) ? inv.status : 'draft',
+        total: Number(inv.total) || 0,
+        invoice_date: inv.date || null,
+        updated_at: inv.savedAt || (inv.date ? inv.date + 'T00:00:00Z' : new Date().toISOString()), // older saves: use the invoice date
+      };
+      const { error } = await this.client.from('invoices').upsert(row, { onConflict: 'number' });
+      if (error) throw error;
+      const i = this.rows.findIndex(r => r.number === inv.number);
+      const listRow = { number: row.number, customer: row.customer, vehicle: row.vehicle, status: row.status, total: row.total, updated_at: row.updated_at };
+      if (i >= 0) this.rows[i] = listRow; else this.rows.unshift(listRow);
+      this.ok = true;
+    },
+
+    async remove(number) {
+      const { error } = await this.client.from('invoices').delete().eq('number', number);
+      if (error) throw error;
+      this.rows = this.rows.filter(r => r.number !== number);
+    },
+  };
+
+  // Local copies (this browser). Invoices saved before the database existed,
+  // or while it was unreachable, are flagged `pendingSync` until uploaded.
+  const localKey = number => STORE_PREFIX + number;
+  function readLocal(number) {
+    try { return JSON.parse(localStorage.getItem(localKey(number))); } catch (_) { return null; }
+  }
+  function writeLocal(inv) {
+    try { localStorage.setItem(localKey(inv.number), JSON.stringify(inv)); } catch (_) {}
+  }
+  function localInvoices() {
     const list = [];
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
       if (!k.startsWith(STORE_PREFIX) || k === DRAFT_KEY) continue;
-      try { list.push({ storeKey: k, ...JSON.parse(localStorage.getItem(k)) }); } catch (_) {}
+      try { const d = JSON.parse(localStorage.getItem(k)); if (d && d.number) list.push(d); } catch (_) {}
     }
-    return list.sort((a, b) => (b.savedAt || b.date || '').localeCompare(a.savedAt || a.date || ''));
+    return list;
+  }
+
+  // Called once the admin login is confirmed: load the list and upload any
+  // invoices that so far only exist in this browser.
+  async function initInvoiceStorage() {
+    try {
+      await InvoiceDB.list();
+    } catch (err) {
+      InvoiceDB.ok = false;
+      InvoiceDB.reason = InvoiceDB.explain(err);
+      setStorageNote(`Saving on this device only — ${InvoiceDB.reason}.`, true);
+      return;
+    }
+    const inDb = new Map(InvoiceDB.rows.map(r => [r.number, r.updated_at]));
+    const toUpload = localInvoices().filter(d =>
+      d.pendingSync || !inDb.has(d.number) ||
+      (d.savedAt && new Date(d.savedAt) > new Date(inDb.get(d.number))));
+    let uploaded = 0;
+    for (const d of toUpload) {
+      const clean = legacySummary({ ...d });
+      delete clean.pendingSync;
+      try { await InvoiceDB.save(clean); writeLocal(clean); uploaded++; } catch (err) { console.error('Invoice upload failed', d.number, err); }
+    }
+    setStorageNote('Invoices are saved to the database');
+    if (uploaded) showToast(`Uploaded ${uploaded} invoice${uploaded === 1 ? '' : 's'} from this browser to the database`);
+  }
+
+  function setStorageNote(text, warn = false) {
+    const el = $('storage-note');
+    if (!el) return;
+    el.textContent = text;
+    el.classList.toggle('warn', warn);
+  }
+
+  async function saveInvoice() {
+    const data = serializeInvoice();
+    if (!data.number.trim()) { showToast('Add an invoice number first', true); return; }
+    writeLocal({ ...data, pendingSync: true });
+    localStorage.setItem('svk_last_invoice', localKey(data.number));
+    saveDraftNow();
+    try {
+      await InvoiceDB.save(data);
+      writeLocal(data);
+      setStorageNote('Invoices are saved to the database');
+      showToast('Saved ' + data.number);
+    } catch (err) {
+      InvoiceDB.reason = InvoiceDB.explain(err);
+      setStorageNote(`Saving on this device only — ${InvoiceDB.reason}.`, true);
+      showToast(`Saved ${data.number} on this device only — ${InvoiceDB.reason}. It will upload next time.`, true);
+    }
+  }
+
+  // Database list + anything only in this browser, newest first.
+  function savedInvoices() {
+    const byNumber = new Map();
+    InvoiceDB.rows.forEach(r => byNumber.set(r.number, { ...r, savedAt: r.updated_at, source: 'db' }));
+    localInvoices().map(legacySummary).forEach(d => {
+      if (!byNumber.has(d.number) || d.pendingSync) byNumber.set(d.number, { ...d, source: 'local' });
+    });
+    return [...byNumber.values()].sort((a, b) => (b.savedAt || b.date || '').localeCompare(a.savedAt || a.date || ''));
   }
 
   // Old saves have no customer/total fields; derive them so the list stays useful.
@@ -1358,50 +1487,61 @@ Instagram: @svkworks</div>
 
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  function openSaved() {
+  async function openSaved() {
     $('saved-search').value = '';
-    renderSaved();
     $('saved-modal').classList.add('open');
+    $('saved-list').innerHTML = '<div class="saved-empty">Loading saved invoices…</div>';
     setTimeout(() => $('saved-search').focus(), 30);
+    try { await InvoiceDB.list(); } catch (err) { InvoiceDB.ok = false; InvoiceDB.reason = InvoiceDB.explain(err); }
+    renderSaved();
   }
   function closeSaved() { $('saved-modal').classList.remove('open'); }
 
   function renderSaved() {
     const q = $('saved-search').value.trim().toLowerCase();
-    const list = savedInvoices().map(legacySummary).filter(d =>
+    const list = savedInvoices().filter(d =>
       !q || [d.number, d.customer, d.vehicle].some(v => (v || '').toLowerCase().includes(q)));
     const el = $('saved-list');
+    const banner = InvoiceDB.ok ? '' :
+      `<div class="saved-empty" style="color:var(--red);">Showing invoices on this device only — ${esc(InvoiceDB.reason || 'database unavailable')}.</div>`;
     if (!list.length) {
-      el.innerHTML = `<div class="saved-empty">${q ? 'No saved invoices match your search.' : 'No saved invoices yet. Click <strong>Save</strong> to keep one here.'}</div>`;
+      el.innerHTML = banner + `<div class="saved-empty">${q ? 'No saved invoices match your search.' : 'No saved invoices yet. Click <strong>Save</strong> to keep one here.'}</div>`;
       return;
     }
-    el.innerHTML = list.map(d => {
+    el.innerHTML = banner + list.map(d => {
       const status = ['draft', 'sent', 'paid', 'overdue'].includes(d.status) ? d.status : 'draft';
       const when = d.savedAt ? new Date(d.savedAt).toLocaleDateString() : (d.date || '');
-      const meta = [d.customer || 'No customer name', d.vehicle, when ? 'Saved ' + when : ''].filter(Boolean).join(' · ');
-      const k = esc(d.storeKey);
+      const where = d.source === 'local' ? 'This device only' : '';
+      const meta = [d.customer || 'No customer name', d.vehicle, when ? 'Saved ' + when : '', where].filter(Boolean).join(' · ');
+      const k = esc(JSON.stringify(d.number));
       return `
         <div class="saved-item">
-          <div class="saved-main" onclick="openSavedInvoice('${k}')">
+          <div class="saved-main" onclick='openSavedInvoice(${k})'>
             <div class="saved-title">${esc(d.number)} <span class="pill ${status}">${status}</span></div>
             <div class="saved-meta">${esc(meta)}</div>
           </div>
           <div class="saved-total">${fmt(d.total || 0)}</div>
           <div class="saved-actions" style="grid-column:1 / -1;">
-            <button class="btn btn-primary" onclick="openSavedInvoice('${k}')">Open</button>
-            <button class="btn btn-ghost" onclick="duplicateSavedInvoice('${k}')" title="Copy items and terms into a new invoice with a new number">Duplicate</button>
-            <button class="btn btn-danger" onclick="deleteSavedInvoice('${k}')">Delete</button>
+            <button class="btn btn-primary" onclick='openSavedInvoice(${k})'>Open</button>
+            <button class="btn btn-ghost" onclick='duplicateSavedInvoice(${k})' title="Copy items and terms into a new invoice with a new number">Duplicate</button>
+            <button class="btn btn-danger" onclick='deleteSavedInvoice(${k})'>Delete</button>
           </div>
         </div>`;
     }).join('');
   }
 
-  function readSaved(storeKey) {
-    try { return JSON.parse(localStorage.getItem(storeKey)); } catch (_) { return null; }
+  // Full invoice: the database copy when available, else this browser's copy.
+  async function readSaved(number) {
+    const local = readLocal(number);
+    if (local && local.pendingSync) return local;
+    if (InvoiceDB.client) {
+      try { const d = await InvoiceDB.get(number); if (d) return d; } catch (err) { console.error(err); }
+    }
+    return local;
   }
 
-  function openSavedInvoice(storeKey) {
-    const data = readSaved(storeKey);
+  async function openSavedInvoice(number) {
+    const data = await readSaved(number);
     if (!data) { showToast('Could not open that invoice', true); return; }
     applyInvoice(data);
     saveDraftNow();
@@ -1409,8 +1549,8 @@ Instagram: @svkworks</div>
     showToast('Opened ' + data.number);
   }
 
-  function duplicateSavedInvoice(storeKey) {
-    const data = readSaved(storeKey);
+  async function duplicateSavedInvoice(number) {
+    const data = await readSaved(number);
     if (!data) { showToast('Could not copy that invoice', true); return; }
     applyInvoice({ ...data, number: nextInvoiceNumber(), status: 'draft', po: '' });
     setDates();
@@ -1420,12 +1560,17 @@ Instagram: @svkworks</div>
     showToast('Copied into new invoice ' + $('inv-number').value);
   }
 
-  function deleteSavedInvoice(storeKey) {
-    const data = readSaved(storeKey);
-    if (!confirm(`Delete ${data?.number || 'this invoice'}? This can't be undone.`)) return;
-    localStorage.removeItem(storeKey);
+  async function deleteSavedInvoice(number) {
+    if (!confirm(`Delete ${number}? This can't be undone.`)) return;
+    try {
+      if (InvoiceDB.ok) await InvoiceDB.remove(number);
+    } catch (err) {
+      showToast(`Couldn't delete ${number} from the database — ${InvoiceDB.explain(err)}`, true);
+      return;
+    }
+    localStorage.removeItem(localKey(number));
     renderSaved();
-    showToast('Deleted ' + (data?.number || ''));
+    showToast('Deleted ' + number);
   }
 
   // ─── Draft autosave ──────────────────────────────────────
