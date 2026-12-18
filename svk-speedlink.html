@@ -251,7 +251,7 @@
           </div>
 
           <div class="product-info fade-in-right">
-            <span class="badge">In Stock</span>
+            <span class="badge" id="stock-badge">In Stock</span>
             <h1>SVK SpeedLink GPS Speedometer Conversion</h1>
             <p style="color:var(--text-secondary);margin-bottom:var(--space-sm);font-size:var(--text-sm);">Satellite speed for your stock instrument cluster · Universal, set up from your phone</p>
             <div class="product-price-block">
@@ -579,11 +579,13 @@
 
   <div id="footer-placeholder"></div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="js/auth.js?v=9acf6d49"></script>
   <script defer src="components/header.js?v=0c8907ce"></script>
   <script defer src="components/footer.js?v=471da301"></script>
   <script defer src="js/cart.js?v=8cff9968"></script>
   <script defer src="js/components.js?v=8aed9749"></script>
-  <script defer src="data/products-data.js?v=8c34de7d"></script>
+  <script defer src="data/products-data.js?v=4bf226fb"></script>
   <script defer src="js/products.js?v=a6fb2cd4"></script>
   <script defer src="js/search.js?v=adfac764"></script>
   <script defer src="js/main.js?v=07725f90"></script>
@@ -621,12 +623,56 @@
 
     function addToCart() {
       if (typeof SVKCart === 'undefined') { alert('Cart is loading, please try again.'); return; }
-      const qty = Math.max(1, parseInt(document.getElementById('qty-input').value) || 1);
+      let qty = Math.max(1, parseInt(document.getElementById('qty-input').value) || 1);
+      if (stockLeft != null) {
+        const inCart = (SVKCart.getCart().find(i => i.id === PRODUCT.id) || {}).quantity || 0;
+        if (inCart + qty > stockLeft) {
+          qty = stockLeft - inCart;
+          if (qty <= 0) { alert(`Only ${stockLeft} available, and they're already in your cart.`); return; }
+          alert(`Only ${stockLeft} available — added ${qty}.`);
+        }
+      }
       SVKCart.addItem(PRODUCT, qty);
       updateCartBtn();
     }
 
-    document.addEventListener('DOMContentLoaded', updateCartBtn);
+    // Live stock from Admin → Product Stock (product_stock_overrides).
+    // Checkout enforces the same numbers server-side; this keeps the page honest.
+    let stockLeft = null;
+    async function applyStock() {
+      try {
+        if (typeof SVKAuth === 'undefined') return;
+        SVKAuth.init();
+        await SVKAuth.ready;
+        const ov = (await SVKAuth.getProductStockOverrides()).find(r => r.product_id === PRODUCT.id);
+        if (!ov) return;
+        const badge = document.getElementById('stock-badge');
+        const addBtn = document.getElementById('add-to-cart-btn');
+        const qtyInput = document.getElementById('qty-input');
+        stockLeft = ov.stock_quantity;
+        const soldOut = ov.status === 'out_of_stock' || (stockLeft != null && stockLeft <= 0);
+        if (soldOut) {
+          badge.textContent = 'Sold Out';
+          badge.style.cssText = 'background:rgba(239,68,68,0.1);color:#ef4444;border-color:rgba(239,68,68,0.3);';
+          addBtn.textContent = 'Sold Out';
+          addBtn.disabled = true;
+          addBtn.style.opacity = '0.5';
+          addBtn.style.cursor = 'not-allowed';
+          addBtn.onclick = null;
+          qtyInput.disabled = true;
+          return;
+        }
+        if (stockLeft != null) {
+          badge.textContent = stockLeft <= 3 ? `Only ${stockLeft} left` : `In Stock — ${stockLeft} available`;
+          qtyInput.max = String(stockLeft);
+          if (Number(qtyInput.value) > stockLeft) qtyInput.value = String(stockLeft);
+        }
+      } catch (err) {
+        console.error('Stock check failed', err);
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => { updateCartBtn(); applyStock(); });
 
     document.getElementById('share-link-btn').addEventListener('click', () => {
       navigator.clipboard.writeText(window.location.href).then(() => {
