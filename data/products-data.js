@@ -754,13 +754,16 @@ const SVK_PRODUCTS_DATA = {
       "name": "SVK SpeedLink GPS Speedometer Conversion",
       "slug": "svk-speedlink",
       "category": "electronics",
-      "tags": ["speedlink", "gps", "speedometer", "speed sensor", "vss", "cluster", "mk4", "supra", "swap", "electronics"],
+      "tags": ["speedlink", "gps", "speedometer", "gps speedometer", "speedometer conversion", "speedometer not working", "speedo fix", "speed sensor", "vss", "vss replacement", "cluster", "instrument cluster", "mph", "km/h", "kmh to mph", "mk4", "supra", "jza80", "sc300", "sc400", "soarer", "300zx", "rx-7", "wrx", "swap", "engine swap", "transmission swap", "8hp", "t56", "r154", "cd009", "w58", "electronics"],
       "price": 165,
       "image": "img/electronics/svk-speedlink-1.webp",
       "images": ["img/electronics/svk-speedlink-1.webp", "img/electronics/svk-speedlink-2.webp", "img/electronics/svk-speedlink-3.webp"],
       "shortDesc": "Lost your speedometer? Feeds satellite speed to your stock instrument cluster. Universal, set up from your phone.",
+      "badge": "New",
       "inStock": true,
       "stockCounted": true,
+      "featured": true,
+      "featuredFirst": true,
       "page": "svk-speedlink.html"
     },
     {
@@ -1078,6 +1081,18 @@ const SVK_PRODUCTS_DATA = {
     }
 ],
   "blogs": [
+    {
+          "id": "speedometer-not-working-after-swap",
+          "title": "Speedometer Not Working After an Engine or Transmission Swap? How to Fix It",
+          "slug": "speedometer-not-working-after-swap",
+          "date": "2026-12-18",
+          "author": "SVK",
+          "category": "Guides",
+          "excerpt": "Swapped your engine or transmission and lost your speedometer? Here's why it happens and the three ways to fix it, including a GPS speedometer conversion that doesn't care what's under the car.",
+          "image": "img/electronics/svk-speedlink-2.webp",
+          "page": "blog-speedometer-not-working-after-swap.html",
+          "content": "<p>Swapped your engine or transmission and lost your speedometer? The cluster counts pulses from a vehicle speed sensor, and a swap often removes or changes it. Fix it through your ECU, with a signal converter, or with a GPS speedometer conversion like <a href=\"svk-speedlink.html\">SVK SpeedLink</a>.</p>"
+    },
     {
       "id": "why-standalone-harness",
       "title": "Why Your Build Needs a Standalone Harness",

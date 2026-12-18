@@ -6,7 +6,16 @@
     <description>Wiring tips, swap guides, and tech deep-dives from the SVK Works workshop.</description>
     <language>en-us</language>
     <atom:link href="https://www.svkworks.com/blog.xml" rel="self" type="application/rss+xml"/>
-    <lastBuildDate>Mon, 16 Mar 2026 00:00:00 +0000</lastBuildDate>
+    <lastBuildDate>Fri, 18 Dec 2026 00:00:00 +0000</lastBuildDate>
+
+    <item>
+      <title>Speedometer Not Working After an Engine or Transmission Swap? How to Fix It</title>
+      <link>https://www.svkworks.com/blog-speedometer-not-working-after-swap.html</link>
+      <guid isPermaLink="true">https://www.svkworks.com/blog-speedometer-not-working-after-swap.html</guid>
+      <pubDate>Fri, 18 Dec 2026 00:00:00 +0000</pubDate>
+      <category>Guides</category>
+      <description>Swapped your engine or transmission and lost your speedometer? Here's why it happens and the three ways to fix it, including a GPS speedometer conversion that doesn't care what's under the car.</description>
+    </item>
 
     <item>
       <title>Why Your Build Needs a Standalone Harness</title>
