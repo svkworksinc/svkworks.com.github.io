@@ -134,14 +134,88 @@ A sellable product is registered in **all** of these places. Missing one breaks 
 - [ ] Site search finds it: open `search.html?q=<keyword>` for the words customers would use.
 - [ ] After merge (owner): Search Console → request indexing for new/changed key pages; resubmit `sitemap.xml`. Merchant Center → product shows without warnings within 1–2 days.
 
-## 12. Before opening the PR
+## 12. Forms, emails and customer messages
 
-- [ ] Sections 1–11 checked; anything skipped is explained.
+- [ ] Contact form (`contact.html`, Web3Forms) and harness calculator "email my build" still send — submit a test and confirm it arrives.
+- [ ] New form fields are included in the email the owner receives.
+- [ ] Order emails (`netlify/functions/_email.js`: invoice, order status, new-order admin alert) show the right product names, prices, totals and links after any product or checkout change.
+- [ ] Order status wording matches the admin flow (pending → in progress → shipped → complete / cancelled with refund).
+- [ ] Customer-facing replies are drafts only; never quote a price that isn't on the site or in a written quote.
+
+## 13. Security and secrets
+
+- [ ] No API keys, passwords or tokens in the repo, page source or commits. Server keys live in Netlify environment variables (`STRIPE_*`, `PAYPAL_*`, `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`, `SHIPPO_API_KEY`, `UPS_*`, `SENTRY_DSN`). Only the Supabase **anon** key may appear in browser code.
+- [ ] Admin pages (`admin*.html`, `invoice.html`, `product-invoice.html`) check `SVKAuth.isAdmin()` before showing anything, and the data behind them is protected by Row Level Security — hiding a button is not security.
+- [ ] New serverless functions validate every input, reject unknown product ids, and never return secrets or other customers' data in errors.
+- [ ] Rate limiting (`_ratelimit.js`) applied to any new public endpoint that sends email or creates orders.
+- [ ] User-supplied text inserted into HTML is escaped (no raw `innerHTML` from form fields or the database).
+- [ ] Payment webhooks keep verifying signatures (`STRIPE_WEBHOOK_SECRET`, `PAYPAL_WEBHOOK_ID`).
+
+## 14. Accessibility
+
+- [ ] Every image has meaningful `alt` text (empty `alt=""` only for decoration).
+- [ ] Buttons and links have readable labels (icon-only buttons have `aria-label`).
+- [ ] Form inputs have labels; error messages say what to fix.
+- [ ] Text contrast is readable on the dark theme; links are distinguishable.
+- [ ] Menus, accordions, galleries and modals work with the keyboard (Tab / Enter / Esc).
+
+## 15. Speed (especially on phones)
+
+- [ ] The main image on a page loads first (`fetchpriority="high"` / preload); everything below the fold has `loading="lazy"`.
+- [ ] No new image over ~200 KB without a reason; no full-size photos used as thumbnails.
+- [ ] No new render-blocking scripts in `<head>`; site scripts use `defer`.
+- [ ] Measure a changed product page on a phone-sized screen: total page weight and that the first screen appears quickly.
+
+## 16. Admin tools and internal data
+
+- [ ] Invoice tool (`invoice.html`) still loads its item list (it reads options live from the calculator pages and Relay Box / Fan Relay from the 1UZ page) and saves to the database.
+- [ ] Product invoice tool (`product-invoice.html`) item list covers new products.
+- [ ] Admin → Product Stock, Parts Catalog, Used Parts and Discounts pages still load and save.
+- [ ] Remove temporary test items when done (e.g. `svk-live-payment-test` in `_pricing.js`, its weight entry and `DIGITAL_PRODUCT_IDS` entry).
+- [ ] Customer lists, expense reports and other business data stay out of the repo (deliver as private files/sheets).
+
+## 17. Privacy and legal
+
+- [ ] `privacy-policy.html` updated when the site starts collecting new data, adds a new third-party service (analytics, chat, ads pixels) or new local storage.
+- [ ] `terms.html` updated when shipping, returns, warranty, payment or international terms change — and every page that repeats those terms matches.
+- [ ] Copyright year and business details (name, email, Houston TX) correct in the footer.
+- [ ] Ship-from address in Netlify settings (`SHIP_FROM_*`, used for shipping rates and labels) matches the current address.
+
+## 18. Analytics and tracking
+
+- [ ] Cart and purchase events still fire with the right product id, name, price and quantity after product or checkout changes (`js/cart.js`).
+- [ ] New key pages and buttons (e.g. "Add to Cart" on a new product) are trackable.
+- [ ] Error monitoring (Sentry in `netlify/functions/_sentry.js`) still wraps new functions.
+
+## 19. Recurring maintenance
+
+**Weekly**
+- [ ] Weekly site check workflow result (Actions tab) is green.
+- [ ] Stock counts on Admin → Product Stock match what's on the shelf.
+- [ ] New build requests / contact messages answered; unpaid quotes followed up (drafts).
+
+**Monthly**
+- [ ] `npm audit` — update dependencies with security fixes (test checkout afterwards).
+- [ ] Google Search Console: coverage errors, pages not indexed, mobile usability.
+- [ ] Google Merchant Center: disapproved products, price/availability mismatches.
+- [ ] Spot-check checkout end to end (card and PayPal) with a real low-value order or test mode.
+- [ ] Lead times, "in stock" badges and shipping times still true.
+- [ ] Remove or update anything marked "coming soon" that has launched or been dropped.
+
+**Seasonal / yearly**
+- [ ] Holiday shipping cut-off notice (Nov–Dec) and removal afterwards.
+- [ ] `priceValidUntil` in Product JSON-LD is still in the future (currently 2027-12-31).
+- [ ] Footer copyright year.
+- [ ] Supabase backup/export of orders, invoices and stock.
+
+## 20. Before opening the PR
+
+- [ ] Sections 1–19 checked; anything skipped is explained.
 - [ ] `npm test`, `npm run check`, `npm run cachebust` (no further changes), `npm run sync-prices -- --check`.
 - [ ] Browser check of every changed page on desktop and phone.
 - [ ] PR description: what changed, how it was checked, owner action items (SQL, Search Console, Merchant Center, stock quantity).
 
-## 13. After the owner merges
+## 21. After the owner merges
 
 - [ ] Confirm the PR merged; reset the working branch to `main`.
 - [ ] Remind the owner of any pending manual steps from the PR.
