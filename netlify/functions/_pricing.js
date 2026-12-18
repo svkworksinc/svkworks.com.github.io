@@ -24,6 +24,7 @@ const PRODUCT_PRICES = {
   'svk-tshirt': 25,
   'sc300-sc400-climate-lcd-repair': 109,
   'sequoia-alternator-adapter': 25,
+  'svk-speedlink': 165,
   '2jz-power-steering-delete': 89,
   '1uz-3uz-power-steering-delete': 190,
 
@@ -62,6 +63,7 @@ const PRODUCT_WEIGHTS_OZ = {
   'svk-tshirt': 8,
   'sc300-sc400-climate-lcd-repair': 0, // mail-in service — customer ships to us; return shipping is included in service price, so no outbound weight at checkout
   'sequoia-alternator-adapter': 3,
+  'svk-speedlink': 4,                   // module + GPS antenna; ships ~0.5 lb packed
   '2jz-power-steering-delete': 24,       // pulley + spacers + belt, ~1.5 lb
   '1uz-3uz-power-steering-delete': 24,   // bracket + bolts + pulley, ~1.5 lb
   'svk-live-payment-test': 1, // TEMPORARY — see PRODUCT_PRICES

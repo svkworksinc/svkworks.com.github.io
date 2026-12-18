@@ -750,6 +750,19 @@ const SVK_PRODUCTS_DATA = {
       "page": "sequoia-alternator-adapter.html"
     },
     {
+      "id": "svk-speedlink",
+      "name": "SVK SpeedLink GPS Speedometer Conversion",
+      "slug": "svk-speedlink",
+      "category": "electronics",
+      "tags": ["speedlink", "gps", "speedometer", "speed sensor", "vss", "cluster", "mk4", "supra", "swap", "electronics"],
+      "price": 165,
+      "image": "img/electronics/svk-speedlink-1.webp",
+      "images": ["img/electronics/svk-speedlink-1.webp", "img/electronics/svk-speedlink-2.webp", "img/electronics/svk-speedlink-3.webp"],
+      "shortDesc": "Lost your speedometer? Feeds GPS speed to your stock instrument cluster. Plug-and-play on cars like the MK4 Supra.",
+      "inStock": true,
+      "page": "svk-speedlink.html"
+    },
+    {
       "id": "1uz-3uz-power-steering-delete",
       "name": "1UZ / 3UZ Power Steering Delete Kit",
       "category": "other-parts",
