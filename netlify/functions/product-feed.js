@@ -28,8 +28,8 @@ const DEDICATED_PAGES = {
 const STATIC_PRODUCTS = [
   {
     id: 'svk-speedlink',
-    title: 'SVK SpeedLink GPS Speedometer Conversion',
-    description: 'SVK SpeedLink is a GPS speedometer conversion. It measures speed by satellite and feeds it to your stock instrument cluster, so a lost or wrong speedometer works again without a transmission speed sensor. Universal: the same unit and 8-pin plug fit any car with an electronic speedometer, wired to 12 V, ground and the speedo signal wire. Pick your car\'s preset on the built-in setup page from your phone, with no app or account. Converts between mph and km/h for clusters from another market.',
+    title: 'SVK SpeedLink GPS Speedometer Conversion - Universal Speedo Fix for Engine & Transmission Swaps',
+    description: 'Fix the missing link of your speedometer with SpeedLink. SVK SpeedLink is a GPS speedometer conversion. It measures speed by satellite and feeds it to your stock instrument cluster, so a lost or wrong speedometer works again without a transmission speed sensor. Universal: the same unit and 8-pin plug fit any car with an electronic speedometer, wired to 12 V, ground and the speedo signal wire. Pick your car\'s preset on the built-in setup page from your phone, with no app or account. Converts between mph and km/h for clusters from another market.',
     link: `${SITE_URL}/svk-speedlink.html`,
     image: `${SITE_URL}/img/electronics/svk-speedlink-1.webp`,
     additionalImages: [
@@ -41,7 +41,7 @@ const STATIC_PRODUCTS = [
     mpn: 'SVK-SPEEDLINK',
     sku: 'SVK-SPEEDLINK',
     googleProductCategory: 'Vehicles &amp; Parts &gt; Vehicle Parts &amp; Accessories &gt; Motor Vehicle Parts &gt; Motor Vehicle Sensors &amp; Gauges',
-    productType: 'GPS Speedometer Conversions',
+    productType: 'Speedometer Conversions > GPS Speedometer Conversions',
     highlights: [
       'Feeds satellite speed to your stock instrument cluster',
       'Restores a lost speedometer, no transmission speed sensor needed',
