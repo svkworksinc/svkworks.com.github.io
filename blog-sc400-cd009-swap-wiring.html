@@ -154,7 +154,7 @@
 
           <p>If you're running the factory ECU, you'll need to either add a signal conditioner to translate the CD009 VSS output to something the factory system understands, or recalibrate the speedo separately. Neither solution is particularly clean. The signal conditioner approach adds a device to the harness that needs to be mounted somewhere and powered, and it adds another potential failure point.</p>
 
-          <p>Running a standalone ECU solves this cleanly. Every major standalone ECU platform — Haltech, Link, MaxxECU, EMU Black — has a configurable VSS input. You tell the ECU how many pulses per revolution the CD009 VSS sends, and the ECU handles the math. The speedometer can be driven from the ECU's VSS output, recalibrated to match actual speed. It's a complete solution that doesn't require any additional devices. If you're deciding between factory ECU and standalone, the VSS situation alone is a strong argument for going standalone. See our guide on <a href="blog-choosing-ecu.html">choosing a standalone ECU</a> for a full breakdown of the available platforms.</p>
+          <p>Running a standalone ECU solves this cleanly. Every major standalone ECU platform — Haltech, Link, MaxxECU, EMU Black — has a configurable VSS input. You tell the ECU how many pulses per revolution the CD009 VSS sends, and the ECU handles the math. The speedometer can be driven from the ECU's VSS output, recalibrated to match actual speed. It's a complete solution that doesn't require any additional devices. If you're deciding between factory ECU and standalone, the VSS situation alone is a strong argument for going standalone. Prefer to skip the speed sensor entirely? A <a href="svk-speedlink.html">GPS speedometer conversion like SVK SpeedLink</a> feeds satellite speed straight to your stock cluster. See our guide on <a href="blog-choosing-ecu.html">choosing a standalone ECU</a> for a full breakdown of the available platforms.</p>
 
           <h2>Reverse Lights</h2>
 
@@ -242,7 +242,7 @@
 
   <div id="footer-placeholder"></div>
 
-  <script defer src="components/header.js?v=0c8907ce"></script>
+  <script defer src="components/header.js?v=dcf909ac"></script>
   <script defer src="components/footer.js?v=471da301"></script>
   <script defer src="js/cart.js?v=8cff9968"></script>
   <script defer src="js/components.js?v=8aed9749"></script>

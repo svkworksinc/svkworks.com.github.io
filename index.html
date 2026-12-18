@@ -174,6 +174,10 @@
           <p>Our most requested standalone wiring harnesses, built to order.</p>
         </div>
         <div class="product-grid" id="featured-products">
+          <div class="product-card fade-in" data-product-id="svk-speedlink">
+            <div class="product-card-image" style="background:#fff;"><img width="1200" height="1200" src="img/electronics/svk-speedlink-1.webp" alt="SVK SpeedLink GPS speedometer conversion" loading="lazy" style="object-fit:contain;"><span class="product-card-badge badge">New</span></div>
+            <div class="product-card-body"><h3 class="product-card-title"><a href="svk-speedlink.html">SVK SpeedLink GPS Speedometer Conversion</a></h3><p class="product-card-desc">Fix the missing link of your speedometer. Satellite speed for your stock cluster after a swap.</p><div class="product-card-footer"><span class="product-card-price">$165.00</span></div></div>
+          </div>
           <div class="product-card fade-in" data-product-id="mk4-2jzgte-standalone">
             <div class="product-card-image"><img width="1400" height="1048" src="img/supraHarness1.jpg" alt="MK4 Supra 2JZ-GTE Standalone Harness" loading="lazy"><span class="product-card-badge badge">Popular</span></div>
             <div class="product-card-body"><h3 class="product-card-title"><a href="mk4-supra.html">MK4 Supra 2JZ-GTE Standalone Harness</a></h3><p class="product-card-desc">Complete standalone engine harness for the 2JZ-GTE in the MK4 Supra chassis. Plug and play with OEM connectors.</p><div class="product-card-footer"><span class="product-card-price">From $1,450.00</span></div></div>
@@ -361,13 +365,13 @@
 
   <div id="footer-placeholder"></div>
 
-  <script defer src="components/header.js?v=0c8907ce"></script>
+  <script defer src="components/header.js?v=dcf909ac"></script>
   <script defer src="components/footer.js?v=471da301"></script>
   <script defer src="js/cart.js?v=8cff9968"></script>
   <script defer src="js/components.js?v=8aed9749"></script>
-  <script defer src="data/products-data.js?v=4bf226fb"></script>
+  <script defer src="data/products-data.js?v=5fc8ec5a"></script>
   <script defer src="js/products.js?v=a6fb2cd4"></script>
-  <script defer src="js/search.js?v=adfac764"></script>
+  <script defer src="js/search.js?v=69a76ee8"></script>
   <script defer src="js/main.js?v=07725f90"></script>
   <script>
     document.addEventListener('DOMContentLoaded', async () => {
@@ -375,7 +379,9 @@
       await SVKProducts.load();
 
       // Render featured products
-      const featured = SVKProducts.getProducts({ featured: true });
+      // Products flagged featuredFirst (e.g. a new launch) lead the Featured row.
+      const featured = SVKProducts.getProducts({ featured: true })
+        .sort((a, b) => (b.featuredFirst ? 1 : 0) - (a.featuredFirst ? 1 : 0));
       SVKProducts.renderProductGrid(featured, 'featured-products');
 
       // Render builds preview

@@ -10,26 +10,29 @@ const SVKSearch = {
 
     const q = query.toLowerCase().trim();
 
+    // Not every product has every field (e.g. no description or engine), so
+    // treat missing ones as empty instead of letting one product break search.
+    const lc = v => String(v || '').toLowerCase();
     const products = data.products.filter(p =>
-      p.name.toLowerCase().includes(q) ||
-      p.shortDesc.toLowerCase().includes(q) ||
-      p.description.toLowerCase().includes(q) ||
-      p.engine.toLowerCase().includes(q) ||
-      p.tags.some(t => t.includes(q))
+      lc(p.name).includes(q) ||
+      lc(p.shortDesc).includes(q) ||
+      lc(p.description).includes(q) ||
+      lc(p.engine).includes(q) ||
+      (p.tags || []).some(t => lc(t).includes(q))
     );
 
     const parts = await this._searchParts(q);
 
-    const blogs = data.blogs.filter(b =>
-      b.title.toLowerCase().includes(q) ||
-      b.excerpt.toLowerCase().includes(q) ||
-      b.category.toLowerCase().includes(q)
+    const blogs = (data.blogs || []).filter(b =>
+      lc(b.title).includes(q) ||
+      lc(b.excerpt).includes(q) ||
+      lc(b.category).includes(q)
     );
 
-    const resources = data.resources.filter(r =>
-      r.title.toLowerCase().includes(q) ||
-      r.description.toLowerCase().includes(q) ||
-      r.category.toLowerCase().includes(q)
+    const resources = (data.resources || []).filter(r =>
+      lc(r.title).includes(q) ||
+      lc(r.description).includes(q) ||
+      lc(r.category).includes(q)
     );
 
     const builds = (data.builds || []).filter(b =>
