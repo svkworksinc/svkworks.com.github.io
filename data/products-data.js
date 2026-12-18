@@ -758,7 +758,7 @@ const SVK_PRODUCTS_DATA = {
       "price": 165,
       "image": "img/electronics/svk-speedlink-1.webp",
       "images": ["img/electronics/svk-speedlink-1.webp", "img/electronics/svk-speedlink-2.webp", "img/electronics/svk-speedlink-3.webp"],
-      "shortDesc": "Lost your speedometer? Feeds GPS speed to your stock instrument cluster. Plug-and-play on cars like the MK4 Supra.",
+      "shortDesc": "Lost your speedometer? Feeds satellite speed to your stock instrument cluster. Universal, set up from your phone.",
       "inStock": true,
       "page": "svk-speedlink.html"
     },

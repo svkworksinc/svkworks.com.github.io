@@ -29,7 +29,7 @@ const STATIC_PRODUCTS = [
   {
     id: 'svk-speedlink',
     title: 'SVK SpeedLink GPS Speedometer Conversion',
-    description: 'Lost your speedometer? SVK SpeedLink takes your speed from GPS and feeds it to your stock instrument cluster, so the factory speedometer works again without a transmission speed sensor. Plug-and-play on cars like the MK4 Supra. Includes the SpeedLink module and a separate GPS antenna module on a braided lead. Works on its own or with SVK Pulse.',
+    description: 'SVK SpeedLink is a GPS speedometer conversion. It measures speed by satellite and feeds it to your stock instrument cluster, so a lost or wrong speedometer works again without a transmission speed sensor. Universal: the same unit and 8-pin plug fit any car with an electronic speedometer, wired to 12 V, ground and the speedo signal wire. Pick your car\'s preset on the built-in setup page from your phone, with no app or account. Works on its own or with SVK Pulse.',
     link: `${SITE_URL}/svk-speedlink.html`,
     image: `${SITE_URL}/img/electronics/svk-speedlink-1.webp`,
     additionalImages: [
@@ -43,12 +43,12 @@ const STATIC_PRODUCTS = [
     googleProductCategory: 'Vehicles &amp; Parts &gt; Vehicle Parts &amp; Accessories &gt; Motor Vehicle Parts &gt; Motor Vehicle Sensors &amp; Gauges',
     productType: 'GPS Speedometer Conversions',
     highlights: [
-      'Feeds GPS speed to your stock instrument cluster',
+      'Feeds satellite speed to your stock instrument cluster',
       'Restores a lost speedometer, no transmission speed sensor needed',
-      'Plug-and-play on cars like the MK4 Supra',
-      'Separate GPS antenna module on a braided lead',
-      'Works on its own or with SVK Pulse',
-      'Designed, assembled and tested by SVK Works',
+      'Universal: one unit and one 8-pin plug for any car with an electronic speedo',
+      'Set up from your phone over its own Wi-Fi: no app or account',
+      '13 car presets plus Custom, including Supra MK4',
+      'Reverse-polarity and surge protected, survives a 24 V jump-start',
     ],
     weightOz: 8,
   },
