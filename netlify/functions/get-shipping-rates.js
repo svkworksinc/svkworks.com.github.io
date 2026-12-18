@@ -1,5 +1,5 @@
 const { createClient } = require('@supabase/supabase-js');
-const { validateCart, totalWeightOz, PARCEL_DIMENSIONS_IN, flatRateOptionsForWeight, isDigitalOnlyCart } = require('./_pricing');
+const { validateCart, totalWeightOz, parcelDimensionsFor, shippingSurchargeFor, flatRateOptionsForItems, isDigitalOnlyCart } = require('./_pricing');
 const { getRatesForAddress } = require('./_shippo');
 const { checkRateLimit, clientKey, tooManyRequests } = require('./_ratelimit');
 
@@ -10,8 +10,9 @@ const supabase = createClient(
 
 // Weight-tiered so a small connector shows a small-parcel rate here too,
 // matching what resolveShipping() will actually charge at checkout.
-function flatRateFallback(weightOz) {
-  return Object.entries(flatRateOptionsForWeight(weightOz)).map(([id, opt]) => ({
+// Includes any per-product handling surcharge, same as resolveShipping().
+function flatRateFallback(items) {
+  return Object.entries(flatRateOptionsForItems(items)).map(([id, opt]) => ({
     id,
     label: opt.label,
     desc: opt.desc,
@@ -57,18 +58,19 @@ exports.handler = async (event) => {
     }
 
     const weightOz = totalWeightOz(items);
+    const surcharge = shippingSurchargeFor(items);
 
     let rates;
     let source = 'flat';
     try {
-      const shippoRates = await getRatesForAddress(shippingAddress, weightOz, PARCEL_DIMENSIONS_IN);
+      const shippoRates = await getRatesForAddress(shippingAddress, weightOz, parcelDimensionsFor(items));
       if (shippoRates && shippoRates.length) {
         rates = shippoRates
           .map(r => ({
             id: r.object_id,
             label: [r.provider, r.servicelevel?.name].filter(Boolean).join(' '),
             desc: r.estimated_days ? `${r.estimated_days} business day${r.estimated_days === 1 ? '' : 's'} (estimate)` : 'Delivery estimate unavailable',
-            price: Math.round(parseFloat(r.amount) * 100) / 100,
+            price: Math.round((parseFloat(r.amount) + surcharge) * 100) / 100,
           }))
           .sort((a, b) => a.price - b.price)
           .slice(0, 8);
@@ -80,7 +82,7 @@ exports.handler = async (event) => {
     }
 
     if (!rates || !rates.length) {
-      rates = flatRateFallback(weightOz);
+      rates = flatRateFallback(items);
       source = 'flat';
     }
 

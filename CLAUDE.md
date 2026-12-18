@@ -26,7 +26,7 @@ The site is static HTML on Netlify with serverless functions in
 
 - [ ] `npm run cachebust` — **required whenever any JS or CSS file changes.** Netlify tells browsers to cache JS/CSS for a year; without new version stamps, visitors keep running the old code.
 - [ ] `npm run image-dims` after adding or replacing images.
-- [ ] `npm test` passes (currently 72 tests).
+- [ ] `npm test` passes (currently 77 tests).
 - [ ] `npm run check` passes (broken links/images/anchors across all pages + harness prices match calculators).
 - [ ] `node --check` passes on every changed `.js` file.
 - [ ] Every JSON-LD block on changed pages still parses (Product, FAQPage, Article, BreadcrumbList).
