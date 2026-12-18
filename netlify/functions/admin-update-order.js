@@ -7,7 +7,7 @@
 const { createClient } = require('@supabase/supabase-js');
 const Stripe = require('stripe');
 const { resolveUserId } = require('./_auth');
-const { releaseUsedParts } = require('./_pricing');
+const { releaseUsedParts, adjustProductStock } = require('./_pricing');
 const { refundCapture } = require('./_paypal');
 const { sendOrderStatusEmail } = require('./_email');
 const { captureException } = require('./_sentry');
@@ -120,6 +120,8 @@ async function handleCancel(order, payload, userId, adminName) {
   // so a snag in inventory release or the notification email doesn't make
   // the response look like the refund itself failed.
   await releaseUsedParts(supabase, order.items);
+  // Put stock-counted products back (Admin → Product Stock).
+  await adjustProductStock(supabase, order.items, +1);
   await logEvent(order.id, userId, adminName, 'cancel', order.status, 'cancelled', reason);
 
   try {
