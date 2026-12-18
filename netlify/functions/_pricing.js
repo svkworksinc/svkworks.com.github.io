@@ -72,6 +72,20 @@ const DEFAULT_ITEM_WEIGHT_OZ = 16;
 const PACKAGING_WEIGHT_OZ = 6; // box/padding buffer added on top of item weight
 const PARCEL_DIMENSIONS_IN = { length: 14, width: 10, height: 5 }; // reasonable default box
 
+// Products that ship in their own smaller box. Used for live carrier quotes
+// when the order is a single unit of that product (the only physical item);
+// anything bigger or mixed goes in the default box above.
+const PRODUCT_PARCEL_DIMENSIONS_IN = {
+  'svk-speedlink': { length: 6, width: 4, height: 2 },
+};
+
+// Flat handling amount added once to every shipping option (live or flat
+// rate) when the cart contains one of these products. If several are in the
+// cart, the largest applies — it is a per-order base, not per-unit.
+const PRODUCT_SHIPPING_SURCHARGE = {
+  'svk-speedlink': 3,
+};
+
 // TEMPORARY — product ids that never carry a real shipping charge (used for
 // the live-payment test item above). If every item in the cart is in this
 // set, resolveShipping() returns $0 instead of a real rate. Delete this
@@ -167,6 +181,35 @@ const SHIPPING_OPTIONS = SHIPPING_TIERS[SHIPPING_TIERS.length - 1].options;
 function flatRateOptionsForWeight(weightOz) {
   const tier = SHIPPING_TIERS.find(t => weightOz <= t.maxOz);
   return tier.options;
+}
+
+// Box size for a live quote: a product's own box when it is the only thing
+// shipping (one unit), otherwise the default box.
+function parcelDimensionsFor(items = []) {
+  const physical = (items || []).filter(i => !DIGITAL_PRODUCT_IDS.has(i.id));
+  const units = physical.reduce((n, i) => n + (Number(i.quantity) || 1), 0);
+  if (units === 1 && PRODUCT_PARCEL_DIMENSIONS_IN[physical[0].id]) {
+    return PRODUCT_PARCEL_DIMENSIONS_IN[physical[0].id];
+  }
+  return PARCEL_DIMENSIONS_IN;
+}
+
+// Per-order handling amount added to every shipping option. Shared by
+// get-shipping-rates.js (shown) and resolveShipping() (charged) so they match.
+function shippingSurchargeFor(items = []) {
+  return (items || []).reduce((max, i) => Math.max(max, PRODUCT_SHIPPING_SURCHARGE[i.id] || 0), 0);
+}
+
+// Flat-rate options for a cart, with any handling surcharge already added.
+function flatRateOptionsForItems(items = []) {
+  const base = flatRateOptionsForWeight(totalWeightOz(items));
+  const extra = shippingSurchargeFor(items);
+  if (!extra) return base;
+  const out = {};
+  for (const [id, opt] of Object.entries(base)) {
+    out[id] = { ...opt, price: Math.round((opt.price + extra) * 100) / 100 };
+  }
+  return out;
 }
 
 const TX_TAX_RATE = 0.0825; // Texas combined state (6.25%) + typical local (2%) rate
@@ -426,7 +469,7 @@ async function resolveShipping(shippingOptionId, items = []) {
     throw new Error('International orders require a manual shipping quote — please email info@svkworks.com before checking out.');
   }
 
-  const flatOption = flatRateOptionsForWeight(totalWeightOz(items))[shippingOptionId];
+  const flatOption = flatRateOptionsForItems(items)[shippingOptionId];
   if (flatOption) {
     return { shipping: flatOption.price, shippingLabel: flatOption.label };
   }
@@ -442,7 +485,7 @@ async function resolveShipping(shippingOptionId, items = []) {
   if (!rate || rate.amount === undefined) {
     throw new Error('Invalid or expired shipping rate — please recalculate shipping and try again.');
   }
-  const shipping = Math.round(parseFloat(rate.amount) * 100) / 100;
+  const shipping = Math.round((parseFloat(rate.amount) + shippingSurchargeFor(items)) * 100) / 100;
   const shippingLabel = [rate.provider, rate.servicelevel?.name].filter(Boolean).join(' ');
   return { shipping, shippingLabel };
 }
@@ -557,8 +600,13 @@ module.exports = {
   releaseUsedParts,
   SHIPPING_OPTIONS,
   flatRateOptionsForWeight,
+  flatRateOptionsForItems,
+  parcelDimensionsFor,
+  shippingSurchargeFor,
   PRODUCT_PRICES,
   PARCEL_DIMENSIONS_IN,
+  PRODUCT_PARCEL_DIMENSIONS_IN,
+  PRODUCT_SHIPPING_SURCHARGE,
   TX_TAX_RATE,
   PIGTAIL_PRODUCT_IDS,
   PIGTAIL_OPTION_KEY,
