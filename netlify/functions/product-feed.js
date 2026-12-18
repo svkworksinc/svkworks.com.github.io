@@ -27,6 +27,33 @@ const DEDICATED_PAGES = {
 // Static products with their own dedicated pages that are not in Supabase.
 const STATIC_PRODUCTS = [
   {
+    id: 'svk-speedlink',
+    title: 'SVK SpeedLink GPS Speedometer Conversion',
+    description: 'SVK SpeedLink is a GPS speedometer conversion. It measures speed by satellite and feeds it to your stock instrument cluster, so a lost or wrong speedometer works again without a transmission speed sensor. Universal: the same unit and 8-pin plug fit any car with an electronic speedometer, wired to 12 V, ground and the speedo signal wire. Pick your car\'s preset on the built-in setup page from your phone, with no app or account. Converts between mph and km/h for clusters from another market. Works on its own or with SVK Pulse.',
+    link: `${SITE_URL}/svk-speedlink.html`,
+    image: `${SITE_URL}/img/electronics/svk-speedlink-1.webp`,
+    additionalImages: [
+      `${SITE_URL}/img/electronics/svk-speedlink-2.webp`,
+      `${SITE_URL}/img/electronics/svk-speedlink-3.webp`,
+    ],
+    price: 165.00,
+    condition: 'new',
+    mpn: 'SVK-SPEEDLINK',
+    sku: 'SVK-SPEEDLINK',
+    googleProductCategory: 'Vehicles &amp; Parts &gt; Vehicle Parts &amp; Accessories &gt; Motor Vehicle Parts &gt; Motor Vehicle Sensors &amp; Gauges',
+    productType: 'GPS Speedometer Conversions',
+    highlights: [
+      'Feeds satellite speed to your stock instrument cluster',
+      'Restores a lost speedometer, no transmission speed sensor needed',
+      'Universal: one unit and one 8-pin plug for any car with an electronic speedo',
+      'Set up from your phone over its own Wi-Fi: no app or account',
+      '13 car presets plus Custom, including Supra MK4',
+      'Converts mph and km/h: run a km/h cluster in an mph car, or vice versa',
+      'Reverse-polarity and surge protected, survives a 24 V jump-start',
+    ],
+    weightOz: 8,
+  },
+  {
     id: 'sequoia-alternator-adapter',
     title: 'Sequoia / Tundra 2UZ Alternator Adapter Harness for 2JZ & 1UZ',
     description: 'Plug-and-play adapter harness that allows the Toyota Sequoia or Tundra 2UZ-FE high-output alternator to connect to the stock 2JZ-GTE or 1UZ-FE alternator wiring connector. No cutting or splicing required. Compatible with MK4 Supra (JZA80), MK3 Supra (MA70), SC300, SC400, IS300, GS300, and any 2JZ or 1UZ swap build.',

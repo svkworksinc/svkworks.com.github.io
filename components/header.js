@@ -48,7 +48,7 @@ const SVK_HEADER_HTML = `
             <a href="/electronics.html" class="nav-link" aria-haspopup="true">Electronics</a>
             <ul class="dropdown">
               <li><a href="/electronics.html#svk-pulse">SVK Pulse</a></li>
-              <li><a href="/electronics.html#svk-speedlink">SVK SpeedLink</a></li>
+              <li><a href="/svk-speedlink.html">SVK SpeedLink</a></li>
               <li><a href="/electronics.html#svk-psp">SVK PSP</a></li>
               <li><a href="/electronics.html#svk-obdii">SVK OBDII</a></li>
               <li><a href="/electronics.html#svk-psp-bundle">SVK PSP Bundle</a></li>

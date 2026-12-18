@@ -13,7 +13,7 @@
 //
 // Keeping this in one place stops the two callers from drifting apart.
 const { sendInvoiceEmail, sendNewOrderAdminEmail } = require('./_email');
-const { markUsedPartsSold, consumeDiscount } = require('./_pricing');
+const { markUsedPartsSold, consumeDiscount, adjustProductStock } = require('./_pricing');
 
 /**
  * @returns {Promise<{finalized: boolean, reason?: string}>}
@@ -48,6 +48,8 @@ async function finalizePaidOrder(supabase, order, { paymentMethodLabel, extraUpd
   }
 
   await markUsedPartsSold(supabase, order.items);
+  // Count down stock-counted products (Admin → Product Stock) now that payment cleared.
+  await adjustProductStock(supabase, order.items, -1);
   // Only now that payment cleared does a discount code burn a use.
   await consumeDiscount(supabase, order.discount_code);
 

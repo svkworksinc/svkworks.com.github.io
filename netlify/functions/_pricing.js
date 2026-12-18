@@ -24,6 +24,7 @@ const PRODUCT_PRICES = {
   'svk-tshirt': 25,
   'sc300-sc400-climate-lcd-repair': 109,
   'sequoia-alternator-adapter': 25,
+  'svk-speedlink': 165,
   '2jz-power-steering-delete': 89,
   '1uz-3uz-power-steering-delete': 190,
 
@@ -62,6 +63,7 @@ const PRODUCT_WEIGHTS_OZ = {
   'svk-tshirt': 8,
   'sc300-sc400-climate-lcd-repair': 0, // mail-in service — customer ships to us; return shipping is included in service price, so no outbound weight at checkout
   'sequoia-alternator-adapter': 3,
+  'svk-speedlink': 4,                   // module + GPS antenna; ships ~0.5 lb packed
   '2jz-power-steering-delete': 24,       // pulley + spacers + belt, ~1.5 lb
   '1uz-3uz-power-steering-delete': 24,   // bracket + bolts + pulley, ~1.5 lb
   'svk-live-payment-test': 1, // TEMPORARY — see PRODUCT_PRICES
@@ -256,7 +258,68 @@ async function validateCart(items, supabase) {
       isUsedPart: !!usedPart,
     });
   }
+  await checkProductStock(validated, supabase);
   return { items: validated, subtotal };
+}
+
+// Products whose quantity on Admin → Product Stock is a real, enforced count:
+// checkout won't sell more than is left, paid orders count it down and
+// cancelled orders put it back. Other products' quantities stay display-only
+// (e.g. "Made to Order — 3" on harnesses). Add an id here to count its stock.
+const STOCK_COUNTED_PRODUCT_IDS = new Set([
+  'svk-speedlink',
+]);
+
+// Stock-counted products (Admin → Product Stock, table product_stock_overrides):
+// refuse a cart that asks for more than is left, or for a product marked
+// Out of Stock. Products with no quantity set aren't counted. Without a
+// database client (unit tests) the check is skipped.
+async function checkProductStock(items, supabase) {
+  if (!supabase) return;
+  const qtyById = {};
+  for (const item of items) {
+    if (item.isUsedPart || !STOCK_COUNTED_PRODUCT_IDS.has(item.id)) continue;
+    qtyById[item.id] = (qtyById[item.id] || 0) + item.quantity;
+  }
+  const ids = Object.keys(qtyById);
+  if (!ids.length) return;
+  const { data, error } = await supabase
+    .from('product_stock_overrides')
+    .select('product_id, status, stock_quantity')
+    .in('product_id', ids);
+  if (error) {
+    // Don't block checkout if the stock table can't be read; log it instead.
+    console.error('[checkProductStock] Could not read stock:', error.message);
+    return;
+  }
+  for (const row of data || []) {
+    const name = (items.find(i => i.id === row.product_id) || {}).name || row.product_id;
+    const left = row.stock_quantity;
+    if (row.status === 'out_of_stock' || (left != null && left <= 0)) {
+      throw new Error(`"${name}" is sold out.`);
+    }
+    if (left != null && qtyById[row.product_id] > left) {
+      throw new Error(`Only ${left} of "${name}" left — please lower the quantity in your cart.`);
+    }
+  }
+}
+
+// Count stock down when a paid order is finalized (direction -1), or back up
+// when a paid order is cancelled (direction +1). Uses the atomic
+// adjust_product_stock() database function, so two orders at once can't
+// both take the last unit's count. Failures are logged, never thrown: the
+// customer has already paid by the time this runs.
+async function adjustProductStock(supabase, items, direction) {
+  const qtyById = {};
+  for (const item of items || []) {
+    if (item.isUsedPart || !STOCK_COUNTED_PRODUCT_IDS.has(item.id)) continue;
+    qtyById[item.id] = (qtyById[item.id] || 0) + (Number(item.quantity) || 1);
+  }
+  for (const [id, qty] of Object.entries(qtyById)) {
+    const { data, error } = await supabase.rpc('adjust_product_stock', { p_product_id: id, p_delta: direction * qty });
+    if (error) console.error('[adjustProductStock] Failed for', id, error.message);
+    else if (data !== null && data !== undefined) console.log(`[adjustProductStock] ${id} now ${data} in stock`);
+  }
 }
 
 // Total estimated parcel weight for a validated cart, in ounces.
@@ -479,6 +542,9 @@ async function consumeDiscount(supabase, code) {
 
 module.exports = {
   validateCart,
+  checkProductStock,
+  adjustProductStock,
+  STOCK_COUNTED_PRODUCT_IDS,
   resolveShipping,
   calculateTotals,
   resolveDiscount,
